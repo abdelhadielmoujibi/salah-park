@@ -13,3 +13,24 @@ test('Moroccan formats share one daily identity',async()=>{
  assert.equal((await handle({phone:'123'},db,env))[0],400)
  assert.equal((await handle({action:'stats',password:'bad'},db,env))[0],403)
 })
+
+test('Postgres upgrades the visits-only schema and keeps historic visits',async t=>{
+ const {PGlite}=await import('@electric-sql/pglite')
+ const {postgres}=await import('./api/park.js')
+ const pg=new PGlite()
+ t.after(()=>pg.close())
+ const db=postgres(async (strings,...params)=>{
+  const query=strings.reduce((s,part,i)=>s+'$'+i+part)
+  return (await pg.query(query,params)).rows
+ })
+ await pg.exec("CREATE TABLE visits(visitor text,day date,PRIMARY KEY(visitor,day)); INSERT INTO visits VALUES ('existing','2025-01-01')")
+ const stats=()=>handle({action:'stats',password:env.ADMIN_PASSWORD},db,env)
+ const [status,first]=await stats()
+ assert.equal(status,200)
+ assert.equal(first.rows[3].visits,1)
+ assert.deepEqual(first.contacts,[])
+ for(const phone of ['0612345678','+212612345678'])await handle({phone},db,env)
+ const [,after]=await stats()
+ assert.equal(after.rows[3].visits,2)
+ assert.equal(after.contacts.length,1)
+})

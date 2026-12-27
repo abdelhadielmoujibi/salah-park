@@ -24,6 +24,11 @@ function render(){
  try{
  const res=await fetch('/api/park',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(admin?{action:'stats',password:value}:{phone:value})})
  if(!form.isConnected)return
+ if(res.status===503 && admin){
+  const details=await res.json().catch(()=>({}))
+  if(details.error==='configuration')throw Error('إعدادات الخادم غير مكتملة. راجع متغيرات البيئة في Vercel.')
+  if(details.error==='database')throw Error('تعذر الوصول إلى قاعدة البيانات. راجع سجل الخادم في Vercel.')
+ }
  if(!res.ok)throw Error(({400:'أدخل رقم هاتف مغربيا صحيحا يبدأ بـ 06 أو 07',403:'كلمة المرور غير صحيحة'})[res.status]||'تعذر الاتصال بالخدمة، حاول مجددا')
  const data=await res.json()
  if(!form.isConnected)return
