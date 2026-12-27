@@ -1,6 +1,6 @@
-# ملاهي عمو صلاح
+﻿# ملاهي عمو صلاح
 
-Run npm ci and npm start with Node 24+. Open http://127.0.0.1:3030 and use /#admin with local password demo-salah. Local data stays in demo.sqlite. Run npm test for checks.
+Run npm ci and npm start with Node 24+. Open http://127.0.0.1:3030 and use /#admin with the password set in ADMIN_PASSWORD or .env.admin. Local data stays in demo.sqlite. Run npm test for checks.
 
 ## Personal demo on Vercel
 
@@ -11,3 +11,4 @@ Run npm ci and npm start with Node 24+. Open http://127.0.0.1:3030 and use /#adm
 5. Use demo numbers only. Anyone with a number can submit it and see the total. Before commercial use, arrange eligible hosting, add rate limiting, and verify on-site attendance and number ownership.
 
 Dates use Africa/Casablanca and Monday starts each week. Distinct visitors count phone numbers. The result clears after 20 seconds and the dashboard closes after five minutes.
+

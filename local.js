@@ -1,4 +1,4 @@
-import {createServer} from 'node:http'
+﻿import {createServer} from 'node:http'
 import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
 import {handle} from './api/park.js'
@@ -7,10 +7,17 @@ const db=new DatabaseSync('demo.sqlite')
 db.exec(readFileSync('schema.sql','utf8').replace('visitor text','visitor text'))
 db.exec('CREATE TABLE IF NOT EXISTS config(secret text)')
 if(!db.prepare('SELECT * FROM config').get())db.prepare('INSERT INTO config VALUES (?)').run(randomBytes(32).toString('hex'))
-const env={PHONE_SECRET:db.prepare('SELECT * FROM config').get().secret,ADMIN_PASSWORD:process.env.ADMIN_PASSWORD||'demo-salah'}
+const env={PHONE_SECRET:db.prepare('SELECT * FROM config').get().secret,ADMIN_PASSWORD:process.env.ADMIN_PASSWORD||readFileSync('.env.admin','utf8').trim()}
 const store={
- visit(id,day){
- const added=db.prepare('INSERT OR IGNORE INTO visits VALUES (?,?)').run(id,day).changes
+ contacts:()=>db.prepare('SELECT phone,count(*) visits,max(day) last FROM contacts JOIN visits USING(visitor) GROUP BY phone ORDER BY last DESC,phone').all(),
+ visit(id,day,phone){
+ db.exec('BEGIN')
+ let added
+ try{
+ db.prepare('INSERT INTO contacts VALUES (?,?) ON CONFLICT(visitor) DO NOTHING').run(id,phone)
+ added=db.prepare('INSERT OR IGNORE INTO visits VALUES (?,?)').run(id,day).changes
+ db.exec('COMMIT')
+ }catch(error){db.exec('ROLLBACK');throw error}
  return {added:!!added,...db.prepare('SELECT count(*) total FROM visits WHERE visitor=?').get(id)}
  },
  stats:dates=>dates.map(d=>db.prepare('SELECT count(distinct visitor) people,count(*) visits FROM visits WHERE day>=?').get(d||''))
@@ -31,3 +38,4 @@ createServer(async(req,res)=>{
  res.end(data)
  }catch{res.writeHead(404).end()}
 }).listen(3030,'127.0.0.1',()=>console.log('http://127.0.0.1:3030'))
+

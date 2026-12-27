@@ -15,7 +15,7 @@ function render(){
  '<p>'+(admin?'أدخل كلمة المرور لعرض إحصائيات الزيارات':'أدخل رقم هاتفك لتسجيل زيارتك ومعرفة عدد زياراتك')+'</p>'+
  `<form><label for="value">${admin?'كلمة المرور':'رقم الهاتف'}</label><div class="field" dir="ltr">${admin?'':'<span><i aria-hidden="true"></i> &nbsp;+212</span>'}<input id="value" required maxlength="128" ${admin?'type="password" autocomplete="current-password"':'type="tel" autocomplete="tel" placeholder="6 12 34 56 78"'}></div>
  <div role="alert"></div><button>${admin?'دخول':'تسجيل الزيارة'} <b>←</b></button></form>`+
- (admin?'':'<small>ⓘ &nbsp; يمكنك تسجيل زيارة واحدة فقط في اليوم</small>')
+ (admin?'':'<small>زيارة واحدة في اليوم لكل رقم. تحفظ إدارة الملاهي رقم هاتفك ضمن قائمة الزوار ويمكنها تصديره.</small>')
  const form=card.querySelector('form')
  form.onsubmit=async e=>{
  e.preventDefault()
@@ -30,14 +30,46 @@ function render(){
  if(admin){
  card.className='wide'
  card.innerHTML=`<h1>إحصائيات الملاهي</h1><p>بتوقيت المغرب · ${data.today}</p><table><tr><th>الفترة</th><th>الزوار الفريدون</th><th>الزيارات</th></tr>${data.rows.map((r,i)=>'<tr><td>'+['اليوم','هذا الأسبوع','هذا الشهر','منذ البداية'][i]+'</td><td>'+r.people+'</td><td>'+r.visits+'</td></tr>').join('')}</table><button>تسجيل الخروج</button>`
+ showContacts(data.contacts)
  timer=setTimeout(render,300000)
  }else{
  card.innerHTML=ticket+'<h1>'+(data.added?'تم تسجيل زيارتك!':'سجّلت زيارتك اليوم بالفعل')+'</h1><p>مجموع زياراتك لملاهي عمو صلاح</p><strong>'+data.total+'</strong><button>تسجيل زائر آخر</button>'
  timer=setTimeout(render,20000)
  }
- card.querySelector('button').onclick=render
+ card.querySelector(':scope > button').onclick=render
  }catch(err){form.querySelector('[role=alert]').textContent=err.message.includes(' ' )&&/[؀-ۿ]/.test(err.message)?err.message:'تعذر الاتصال، حاول مجددا'}
  finally{button.disabled=false}
+ }
+}
+function showContacts(contacts){
+ const panel=document.createElement('div')
+ panel.className='contacts'
+ panel.innerHTML=`<h2>أرقام الهواتف (${contacts.length})</h2>
+ <button type="button" disabled>تصدير جميع الأرقام (CSV)</button>
+ <div class="scroll"><table><thead><tr><th>رقم الهاتف</th><th>الزيارات</th><th>آخر زيارة</th></tr></thead><tbody></tbody></table></div>`
+ card.lastElementChild.before(panel)
+ const list=panel.querySelector('tbody')
+ if(!contacts.length){
+  list.innerHTML='<tr><td colspan="3">لا توجد أرقام محفوظة بعد</td></tr>'
+  return
+ }
+ for(const contact of contacts){
+  const row=list.insertRow()
+  for(const value of [contact.phone,contact.visits,contact.last]){
+   const cell=row.insertCell()
+   cell.dir='ltr'
+   cell.textContent=value
+  }
+ }
+ const download=panel.querySelector('button')
+ download.disabled=false
+ download.onclick=()=>{
+  const csv=['Phone',...contacts.map(c=>c.phone)].join('\r\n')
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}))
+  link.download='salah-contacts.csv'
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),10000)
  }
 }
 onhashchange=render

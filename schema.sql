@@ -4,3 +4,7 @@ CREATE TABLE IF NOT EXISTS visits (
  PRIMARY KEY (visitor,day)
 );
 CREATE INDEX IF NOT EXISTS visits_day ON visits(day);
+CREATE TABLE IF NOT EXISTS contacts (
+ visitor text PRIMARY KEY,
+ phone text UNIQUE NOT NULL
+);

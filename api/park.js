@@ -15,18 +15,20 @@ export async function handle(body,db,env,now=new Date()){
  const [today,week,month]=periods(now)
  if(body?.action==='stats'){
   if(typeof body.password!=='string'||!timingSafeEqual(hash(body.password),hash(ADMIN_PASSWORD)))return [403,{}]
-  return [200,{today,rows:await db.stats([today,week,month,null])}]
+  return [200,{today,rows:await db.stats([today,week,month,null]),contacts:await db.contacts()}]
  }
  const raw=String(body?.phone??'').replace(/[٠-٩]/g,n=>n.charCodeAt(0)-1632).replace(/[\s()-]/g,'')
  const p=parse(raw.replace(/^00/,'+'),{defaultCountry:'MA',extract:false})
  if(!p?.isValid()||p.country!=='MA'||p.ext||!/^\+212[67]/.test(p.number)) return [400,{}]
- return [200,await db.visit(hash(p.number).toString('hex'),today)]
+ return [200,await db.visit(hash(p.number).toString('hex'),today,p.number)]
 }
 function postgres(){
  const sql=neon(process.env.DATABASE_URL)
  return {
-  async visit(id,day){
-   const added=await sql`INSERT INTO visits VALUES (${id},${day}) ON CONFLICT DO NOTHING RETURNING day`
+  contacts:()=>sql`SELECT phone,count(*)::int visits,to_char(max(day),'YYYY-MM-DD') AS last FROM contacts JOIN visits USING(visitor) GROUP BY phone ORDER BY last DESC,phone`,
+  async visit(id,day,phone){
+   const added=await sql`WITH saved AS (INSERT INTO contacts VALUES (${id},${phone}) ON CONFLICT(visitor) DO NOTHING)
+    INSERT INTO visits VALUES (${id},${day}) ON CONFLICT DO NOTHING RETURNING day`
    const [row]=await sql`SELECT count(*)::int AS total FROM visits WHERE visitor=${id}`
    return {added:!!added.length,total:row.total}
   },
