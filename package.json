@@ -1,0 +1,23 @@
+{
+  "name": "salah-project",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test",
+    "start": "node local.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@fontsource/lalezar": "^6.0.1",
+    "@fontsource/tajawal": "^6.0.0",
+    "@neondatabase/serverless": "^1.2.2",
+    "libphonenumber-js": "^1.13.19"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}
